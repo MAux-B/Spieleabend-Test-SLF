@@ -1,0 +1,10 @@
+{
+  "name": "stadt-land-fluss",
+  "version": "1.0.0",
+  "description": "Stadt Land Fluss als Live-Partyspiel – Freunde treten per QR-Code bei, ohne Account.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "8.23.4" },
+  "license": "MIT"
+}
