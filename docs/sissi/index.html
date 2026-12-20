@@ -93,13 +93,15 @@ button:disabled{background:transparent;color:inherit;opacity:.45;cursor:not-allo
 const $ = id => document.getElementById(id);
 const NAMES = ['Schwere der Tat','Entschädigung','Kerzen','Bescheid'];
 const CAT = [
-  ['Ein Getränk nach Wahl der Geschädigten',10],
-  ['Karaoke-Duett nach deiner Wahl, ohne Widerspruchsrecht',25],
+  ['Ein Getränk nach Wahl, auch das teure mit dem Schirmchen',10],
   ['Kuchen, selbst gebacken (Risiko trägt die Geschädigte)',30],
   ['Kuchen, sehr überzeugend gekauft',15],
-  ['Ich singe „Happy Birthday“ solo vor allen Leuten',40],
-  ['Ich organisiere den nächsten Spieleabend, du suchst das Spiel aus',20],
+  ['Ich singe „Happy Birthday“ solo, nüchtern, vor allen Leuten',40],
+  ['Du suchst meinen nächsten Karaoke-Song aus. Ablehnen verboten.',25],
+  ['Drei Minuten Laudatio auf dich, mit Powerpoint und Übergängen',30],
   ['Gutschein: Einmal Recht haben, egal worum es geht',35],
+  ['Eine Woche lang lache ich über alle deine Witze, auch die schlechten',15],
+  ['Beim nächsten Spieleabend lass ich dich gewinnen und tu so, als wär’s Zufall',20],
   ['Ich helfe beim nächsten Schleppen: Umzug, Möbel, Getränkekisten (wofür sonst das Gym)',20]];
 const LEVELS = [[0,'Ach, passt schon',20],[25,'Leicht gekränkt',40],[50,'Deutlich enttäuscht',60],[75,'Schwer beleidigt',85],[95,'Unverzeihlich (fast)',110]];
 const CANDLES = 7;
@@ -147,7 +149,7 @@ const views = [
 () => `<h2>Offizielles Kerzenauspusten</h2>
   <p>Da ich beim Auspusten nicht dabei war, wird es hiermit nachgeholt. Tippe jede Kerze auf der Torte oben an, um sie auszupusten.</p>
   <p class="big" id="ctxt">${S.out.length} / ${CANDLES} aus</p>
-  <label for="wish">Dein Geburtstagswunsch (wird streng vertraulich behandelt, außer er betrifft mich)</label>
+  <label for="wish">Dein Geburtstagswunsch (wird nicht übermittelt, sonst geht er nicht in Erfüllung)</label>
   <input type="text" id="wish" value="${esc(S.wish)}" placeholder="optional" autocomplete="off">
   <div class="row"><button id="next" ${S.out.length===CANDLES?'':'disabled'}>Wunsch einreichen</button></div>`,
 () => {
