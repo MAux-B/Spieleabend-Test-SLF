@@ -85,7 +85,7 @@ button:disabled{background:transparent;color:inherit;opacity:.45;cursor:not-allo
 
 <ol class="steps" id="steps"></ol>
 <section id="panel" aria-live="polite"></section>
-<p class="note">Rechtsgrundlage: Paragraph 9999 Geburtstags-Verpflichtungen. Frist: 31.12.2026.</p>
+<p class="note">Rechtsgrundlage: Paragraph 9999 Geburtstags-Verpflichtungen. Frist: 31.01.2027 (Fristverlängerung genehmigt, Schuldner befindet sich im Urlaub).</p>
 </main>
 
 <script>
@@ -153,7 +153,7 @@ const views = [
   const over = pts() - need();
   return `<div class="cert">
   <h2>Entschädigungsbescheid</h2>
-  <p>Die Geschädigte <strong>Sissi</strong> hat die Schwere der Enttäuschung auf <strong>${esc(lvl(S.sev)[1])}</strong> festgesetzt. Der Antragsteller (z. Zt. im Gym) schuldet ihr bis zum <strong>31.12.2026</strong>:</p>
+  <p>Die Geschädigte <strong>Sissi</strong> hat die Schwere der Enttäuschung auf <strong>${esc(lvl(S.sev)[1])}</strong> festgesetzt. Der Antragsteller (z. Zt. im Gym) schuldet ihr bis zum <strong>31.01.2027</strong>:</p>
   <ul>${items.map(c => `<li>${esc(c[0])} (${c[1]} Punkte)</li>`).join('')}</ul>
   <p>Summe: ${pts()} von ${need()} geforderten Punkten${over > 0 ? `, davon ${over} Punkte freiwillige Übererfüllung` : ''}. Alle ${CANDLES} Kerzen wurden ordnungsgemäß ausgepustet.</p>
   <p class="note">Gezeichnet: Verwaltungsamt für Sissis Geburtstag</p>
@@ -201,7 +201,7 @@ const bind = [
 },
 () => {
   const items = S.pick.map(i => '• ' + CAT[i][0]).join('\n');
-  $('msg').textContent = `ENTSCHÄDIGUNGSBESCHEID (SG-9999)\nSchwere der Enttäuschung: ${lvl(S.sev)[1]}\nDu schuldest mir bis zum 31.12.2026:\n${items}\nSumme: ${pts()} Punkte. Kerzen ausgepustet. Widerspruch zwecklos. 🎂`;
+  $('msg').textContent = `ENTSCHÄDIGUNGSBESCHEID (SG-9999)\nSchwere der Enttäuschung: ${lvl(S.sev)[1]}\nDu schuldest mir bis zum 31.01.2027:\n${items}\nSumme: ${pts()} Punkte. Kerzen ausgepustet. Widerspruch zwecklos. 🎂`;
   $('copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('msg').textContent); $('cmsg').textContent = 'Kopiert. Jetzt ab damit zum Schuldner.'; }
     catch { $('cmsg').textContent = 'Kopieren ging nicht, bitte Text oben markieren.'; }
