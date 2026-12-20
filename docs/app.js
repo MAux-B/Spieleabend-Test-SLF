@@ -21,15 +21,50 @@ let session = null; try { session = JSON.parse(ls.get('slf-session')) } catch {}
 let st = null;               // last state from server
 let lastErr = '';
 let builtKey = '', stopEnd = 0, draftT = 0;
-const PREFIX = 'stadtlandfluss-v1-';
-const PEER_OPTS = window.SLF_PEER_OPTS || { debug: 0 };
+// Öffentliche Nachrichten-Server (MQTT über verschlüsseltes WebSocket). Es werden beide
+// gleichzeitig genutzt; fällt einer aus, läuft das Spiel über den anderen weiter.
+const BROKERS = window.SLF_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const TOPIC = 'stadtlandfluss/v2/';
+const rnd = () => Math.random().toString(36).slice(2, 12);
 let tr = null;               // { send(m) } – Weg zum Spiel
-let peer = null, conn = null, gotState = false, retryT = 0, wakeLock = null;
+let bus = null, gotState = false, joinT = 0, pingT = 0, hostT = 0, lastFromHost = 0, wakeLock = null;
+
+/* ---------- Nachrichten-Bus ---------- */
+function makeBus(subs, onIn){
+  const seen = [], clients = [];
+  for (const url of BROKERS){
+    let c;
+    try { c = mqtt.connect(url, { clientId:'slf_' + rnd(), reconnectPeriod:2000, connectTimeout:8000, clean:true, keepalive:20 }); }
+    catch { continue; }
+    c.on('connect', () => { c.subscribe(subs, { qos:1 }); busStatus(); });
+    c.on('close', busStatus); c.on('offline', busStatus); c.on('error', () => {});
+    c.on('message', (topic, buf) => {
+      let e; try { e = JSON.parse(buf.toString()); } catch { return; }
+      if (!e || typeof e.id !== 'string' || seen.includes(e.id)) return;
+      seen.push(e.id); if (seen.length > 400) seen.splice(0, 200);
+      onIn(topic, e);
+    });
+    clients.push(c);
+  }
+  return {
+    pub(topic, e){ e.id = rnd(); const s = JSON.stringify(e); for (const c of clients) if (c.connected) c.publish(topic, s, { qos:1 }); },
+    up(){ return clients.some(c => c.connected); },
+    end(){ for (const c of clients) try { c.end(true); } catch {} }
+  };
+}
+function busStatus(){
+  if (!session || !bus) return;
+  const el = $('#conn');
+  if (bus.up()) { if (session.host || Date.now() - lastFromHost < 15000) el.classList.add('hide'); }
+  else { el.textContent = 'Keine Internetverbindung – verbinde neu …'; el.classList.remove('hide'); }
+}
 
 function onMsg(m){
   if (!m || typeof m !== 'object') return;
+  lastFromHost = Date.now();
+  if (m.t === 'pong') { $('#conn').classList.add('hide'); return; }
   if (m.t === 'state'){
-    st = m.s; lastErr = ''; gotState = true;
+    st = m.s; lastErr = ''; gotState = true; clearTimeout(joinT);
     $('#conn').classList.add('hide');
     session = { code:st.code, name:(st.players.find(p=>p.id===pid)||{}).n || (session && session.name) || '', host:st.isHost };
     ls.set('slf-session', JSON.stringify(session));
@@ -45,11 +80,9 @@ function onMsg(m){
 }
 function dropSession(){
   session = null; st = null; gotState = false; ls.del('slf-session');
-  clearTimeout(retryT);
-  const c = conn, p = peer;
-  conn = null; peer = null; tr = null;
-  if (c) try { c.close() } catch {}
-  if (p) try { p.destroy() } catch {}
+  clearTimeout(joinT); clearInterval(pingT); clearInterval(hostT);
+  if (bus) bus.end();
+  bus = null; tr = null;
   if (wakeLock) { try { wakeLock.release() } catch {} wakeLock = null; }
   $('#conn').classList.add('hide');
 }
@@ -58,27 +91,32 @@ function dropSession(){
 const localSock = { local:true, send: m => setTimeout(() => onMsg(JSON.parse(JSON.stringify(m)))) };
 function hostLocal(){ tr = { send: m => SLF.handle(localSock, m) }; }
 function hostPeer(code){
-  if (peer) return;
-  if (typeof Peer !== 'function') return;
-  const p = peer = new Peer(PREFIX + code, PEER_OPTS);
-  p.on('open', () => $('#conn').classList.add('hide'));
-  p.on('connection', c => {
-    const sock = { send: m => { if (c.open) c.send(m) } };
-    c.on('data', d => { try { SLF.handle(sock, d) } catch {} });
-    c.on('close', () => SLF.detach(sock));
-    c.on('error', () => SLF.detach(sock));
-  });
-  p.on('disconnected', () => { if (peer === p) try { p.reconnect() } catch {} });
-  p.on('error', e => {
-    if (peer !== p) return;
-    if (['unavailable-id','network','server-error','socket-error','socket-closed'].includes(e.type)){
-      $('#conn').textContent = 'Raum wird für Mitspieler geöffnet …';
-      $('#conn').classList.remove('hide');
-      peer = null;
-      try { p.destroy() } catch {}
-      clearTimeout(retryT); retryT = setTimeout(() => session && session.host && hostPeer(code), 3000);
+  if (bus || typeof mqtt === 'undefined') return;
+  const socks = new Map();   // pid → { sock, seen }
+  const base = TOPIC + code;
+  const sockFor = id => {
+    let s = socks.get(id);
+    if (!s){ s = { seen:0, sock:{ send: m => bus && bus.pub(base + '/down/' + id, { m }) } }; socks.set(id, s); }
+    return s;
+  };
+  bus = makeBus([base + '/up'], (topic, e) => {
+    const id = typeof e.pid === 'string' ? e.pid.slice(0, 24) : '';
+    const m = e.m;
+    if (!id || id === pid || !m || typeof m !== 'object') return;
+    const s = sockFor(id); s.seen = Date.now();
+    m.pid = id;
+    if (m.t === 'ping'){
+      if (!s.sock.room) SLF.handle(s.sock, { t:'join', pid:id, code, name:m.name });
+      if (s.sock.room) s.sock.send({ t:'pong' });
+      return;
     }
+    try { SLF.handle(s.sock, m); } catch {}
   });
+  clearInterval(hostT);
+  hostT = setInterval(() => {
+    for (const s of socks.values()) if (s.sock.room && Date.now() - s.seen > 15000) SLF.detach(s.sock);
+    busStatus();
+  }, 3000);
   keepAwake();
 }
 async function keepAwake(){
@@ -86,48 +124,33 @@ async function keepAwake(){
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session && session.host) keepAwake(); });
 
-/* ---------- Mitspieler: mit dem Handy des Hosts verbinden ---------- */
+/* ---------- Mitspieler: über den Bus mit dem Host sprechen ---------- */
 function joinPeer(code, name){
-  clearTimeout(retryT);
-  if (typeof Peer !== 'function'){ lastErr = 'Verbindungsdienst konnte nicht geladen werden. Prüfe deine Internetverbindung.'; dropSession(); builtKey=''; render(); return; }
-  if (conn) { const c = conn; conn = null; try { c.close() } catch {} }
-  if (!peer || peer.destroyed){
-    const p = peer = new Peer(PEER_OPTS);
-    p.on('error', e => {
-      if (peer !== p) return;
-      if (e.type === 'peer-unavailable' && !gotState){
-        lastErr = 'Raum nicht gefunden. Stimmt der Code, und hat der Host die Seite offen?';
-        dropSession(); builtKey = ''; render();
-      } else retry();
-    });
-    p.on('disconnected', () => { if (peer === p) try { p.reconnect() } catch {} });
-  }
-  const p = peer;
-  const go = () => {
-    if (peer !== p) return;
-    const c = conn = p.connect(PREFIX + code, { reliable:true, serialization:'json' });
-    const to = setTimeout(() => { if (conn === c && !c.open) retry(); }, 12000);
-    c.on('open', () => {
-      clearTimeout(to);
-      tr = { send: m => { if (c.open) c.send(m) } };
-      c.send({ t:'join', pid, code, name: name || (session && session.name) || '' });
-    });
-    c.on('data', onMsg);
-    c.on('close', () => { if (conn === c && session) retry(); });
-  };
-  if (p.open) go(); else p.once('open', go);
-}
-function retry(){
-  if (!session || session.host) return;
-  tr = null;
-  $('#conn').textContent = 'Verbindung zum Host getrennt – verbinde neu …';
-  $('#conn').classList.remove('hide');
-  clearTimeout(retryT);
-  retryT = setTimeout(() => {
-    if (!session) return;
-    if (peer && (peer.destroyed || peer.disconnected)) { const p = peer; peer = null; try { p.destroy() } catch {} }
-    joinPeer(session.code, session.name);
-  }, 2000);
+  if (typeof mqtt === 'undefined'){ lastErr = 'Verbindungsdienst konnte nicht geladen werden. Prüfe deine Internetverbindung.'; dropSession(); builtKey=''; render(); return; }
+  if (bus) bus.end();
+  const base = TOPIC + code;
+  const nm = () => name || (session && session.name) || '';
+  let joined = false;
+  bus = makeBus([base + '/down/' + pid], (topic, e) => onMsg(e.m));
+  tr = { send: m => bus && bus.pub(base + '/up', { pid, m }) };
+  const tryJoin = () => { if (bus && bus.up() && !joined){ joined = true; tr.send({ t:'join', pid, code, name:nm() }); } };
+  clearInterval(pingT);
+  lastFromHost = Date.now();
+  pingT = setInterval(() => {
+    tryJoin();
+    if (bus && bus.up()) tr.send({ t:'ping', name:nm() });
+    if (gotState && Date.now() - lastFromHost > 15000){
+      $('#conn').textContent = 'Host antwortet nicht – ist die Seite beim Host noch offen?';
+      $('#conn').classList.remove('hide');
+    }
+  }, 4000);
+  const first = setInterval(() => { if (!bus) return clearInterval(first); tryJoin(); if (joined) clearInterval(first); }, 250);
+  clearTimeout(joinT);
+  joinT = setTimeout(() => {
+    if (gotState || !session) return;
+    lastErr = (bus && bus.up()) ? 'Raum nicht gefunden. Stimmt der Code, und hat der Host die Seite offen?' : 'Keine Verbindung zum Internet möglich.';
+    dropSession(); builtKey = ''; render();
+  }, 15000);
 }
 function send(m){ if (tr) tr.send(m); }
 
@@ -255,7 +278,7 @@ function build(sc){
         <ul class="players" id="plist"></ul>
         ${st.isHost ? `
         <h3 style="margin-top:8px">Kategorien</h3>
-        <label class="sw"><input type="checkbox" id="cfgSlf" ${c.slf?'checked':''}> Stadt, Land, Fluss immer dabei</label>
+        <label class="sw"><input type="checkbox" id="cfgSlf" ${c.slf?'checked':''}> Stadt, Land, Fluss in jeder Runde fest dabei</label>
         <div class="pks">${st.packs.map(p=>`<label class="pk"><input type="checkbox" name="pack" value="${esc(p.k)}" ${c.packs.includes(p.k)?'checked':''}>${esc(p.n)}</label>`).join('')}</div>
         <p class="mut small" id="packHint"></p>
         <div class="row">

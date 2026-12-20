@@ -173,7 +173,7 @@ function build(sc){
         <ul class="players" id="plist"></ul>
         ${st.isHost ? `
         <h3 style="margin-top:8px">Kategorien</h3>
-        <label class="sw"><input type="checkbox" id="cfgSlf" ${c.slf?'checked':''}> Stadt, Land, Fluss immer dabei</label>
+        <label class="sw"><input type="checkbox" id="cfgSlf" ${c.slf?'checked':''}> Stadt, Land, Fluss in jeder Runde fest dabei</label>
         <div class="pks">${st.packs.map(p=>`<label class="pk"><input type="checkbox" name="pack" value="${esc(p.k)}" ${c.packs.includes(p.k)?'checked':''}>${esc(p.n)}</label>`).join('')}</div>
         <p class="mut small" id="packHint"></p>
         <div class="row">

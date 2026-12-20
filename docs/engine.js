@@ -3,7 +3,7 @@ window.SLF = (() => {
 const STOP_SECS = 10;
 
 const PACKS = {
-  klassisch: { n: 'Klassisch', c: ['Tier', 'Pflanze', 'Beruf', 'Vorname', 'Getränk', 'Essen', 'Obst oder Gemüse'] },
+  klassisch: { n: 'Klassisch', c: ['Stadt', 'Land', 'Fluss', 'Tier', 'Pflanze', 'Beruf', 'Vorname', 'Getränk', 'Essen', 'Obst oder Gemüse'] },
   alltag: { n: 'Alltag', c: ['Etwas im Kühlschrank', 'Etwas im Badezimmer', 'Kleidungsstück', 'Hobby', 'Sportart', 'Werkzeug', 'Musikinstrument', 'Süßigkeit', 'Möbelstück', 'Etwas Rundes'] },
   pop: { n: 'Popkultur', c: ['Film', 'Serie', 'Promi', 'Band oder Musiker', 'Videospiel', 'Marke', 'Automarke', 'Zeichentrickfigur', 'Song'] },
   locker: { n: 'Locker', c: ['Ausrede fürs Zuspätkommen', 'Etwas für den Urlaubskoffer', 'Geschenkidee', 'Etwas auf einer Party', 'Spitzname', 'Etwas zum Sammeln', 'Etwas, das Lärm macht', 'Etwas, das gute Laune macht'] },
@@ -33,7 +33,8 @@ function makeRoom(hostId) {
   const room = {
     code: newCode(), hostId, players: new Map(), ph: 'lobby', r: 0, r0: 0, R: 5,
     letter: '', cats: [], used: [], by: '', stopAt: 0, timer: null,
-    cfg: { packs: ['klassisch', 'alltag', 'pop'], n: 6, R: 5, hard: false, slf: true },
+    cfg: { packs: ['klassisch', 'alltag', 'pop'], n: 6, R: 5, hard: false, slf: false },
+    usedCats: [],
     ans: {}, votes: new Map(), sc: {}, nm: {}, rp: null, touched: Date.now(),
   };
   rooms.set(room.code, room);
@@ -58,9 +59,20 @@ function newRound(room) {
   let pool = [];
   for (const k of c.packs) pool.push(...(PACKS[k]?.c || []));
   if (!pool.length) pool = PACKS.klassisch.c.slice();
-  pool = shuffle([...new Set(pool)]);
   const fixed = c.slf ? SLF.slice() : [];
-  room.cats = fixed.concat(pool).slice(0, Math.max(c.n, fixed.length));
+  pool = [...new Set(pool)].filter(x => !fixed.includes(x));
+  // Kategorien erst wiederholen, wenn alle anderen einmal dran waren
+  room.usedCats = (room.usedCats || []).filter(x => pool.includes(x));
+  let fresh = shuffle(pool.filter(x => !room.usedCats.includes(x)));
+  const need = Math.max(0, c.n - fixed.length);
+  if (fresh.length < need) {
+    const prev = new Set(room.cats);
+    room.usedCats = fresh.slice();
+    fresh = fresh.concat(shuffle(pool.filter(x => !fresh.includes(x) && !prev.has(x))), shuffle(pool.filter(x => !fresh.includes(x) && prev.has(x))));
+  }
+  const picked = fresh.slice(0, need);
+  room.usedCats.push(...picked);
+  room.cats = fixed.concat(picked);
   room.r++;
   room.ph = 'play'; room.by = ''; room.stopAt = 0; room.rp = null; room.ans = {}; room.votes = new Map();
   for (const p of room.players.values()) { p.draft = room.cats.map(() => ''); p.sent = false; p.dr = room.r; }
