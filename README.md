@@ -2,6 +2,17 @@
 
 Live-Partyspiel für mehrere Handys. Freunde treten per QR-Code bei – ohne Account, ohne App.
 
+## Variante 0: Ohne Server – nur ein Link (empfohlen)
+
+Der Ordner `docs/` ist eine fertige Webseite. Das Handy des Hosts betreibt den Raum,
+die Mitspieler verbinden sich direkt mit ihm (Peer-to-Peer über PeerJS).
+
+1. Repository auf **Public** stellen (GitHub Pages ist für private Repos kostenpflichtig).
+2. **Settings → Pages → Branch: `main`, Ordner: `/docs` → Save**.
+3. Nach 1–2 Minuten läuft das Spiel unter `https://<benutzername>.github.io/<repo>/`.
+
+Wichtig: Der Host lässt die Seite während des Spiels offen und den Bildschirm an.
+
 ## Variante 1: Auf deinem Laptop im WLAN (für den Spieleabend zu Hause)
 
 Voraussetzung: [Node.js](https://nodejs.org) ab Version 18.
@@ -44,3 +55,4 @@ Optional: Mit der Umgebungsvariable `PUBLIC_URL` legst du fest, welche Adresse i
 - `server.js` – Spielserver (Node.js + WebSocket, Spiellogik und Punkte)
 - `public/index.html`, `public/app.js` – die Spielseite
 - `public/qrcode.js` – QR-Code-Generator (MIT-Lizenz, Kazuhiko Arase)
+- `docs/` – Version ohne Server (Spiellogik in `engine.js`, Verbindung über `peerjs.min.js`, MIT-Lizenz)
