@@ -23,7 +23,7 @@ let lastErr = '';
 let builtKey = '', stopEnd = 0, draftT = 0;
 // Öffentliche Nachrichten-Server (MQTT über verschlüsseltes WebSocket). Es werden beide
 // gleichzeitig genutzt; fällt einer aus, läuft das Spiel über den anderen weiter.
-const BROKERS = window.SLF_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const BROKERS = window.SLF_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
 const TOPIC = 'stadtlandfluss/v2/';
 const rnd = () => Math.random().toString(36).slice(2, 12);
 let tr = null;               // { send(m) } – Weg zum Spiel
@@ -36,8 +36,9 @@ function makeBus(subs, onIn){
     let c;
     try { c = mqtt.connect(url, { clientId:'slf_' + rnd(), reconnectPeriod:2000, connectTimeout:8000, clean:true, keepalive:20 }); }
     catch { continue; }
-    c.on('connect', () => { c.subscribe(subs, { qos:1 }); busStatus(); });
-    c.on('close', busStatus); c.on('offline', busStatus); c.on('error', () => {});
+    c.ready = false;
+    c.on('connect', () => { c.ready = false; c.subscribe(subs, { qos:1 }, err => { if (!err) { c.ready = true; busStatus(); } }); busStatus(); });
+    c.on('close', () => { c.ready = false; busStatus(); }); c.on('offline', () => { c.ready = false; busStatus(); }); c.on('error', () => {});
     c.on('message', (topic, buf) => {
       let e; try { e = JSON.parse(buf.toString()); } catch { return; }
       if (!e || typeof e.id !== 'string' || seen.includes(e.id)) return;
@@ -48,7 +49,7 @@ function makeBus(subs, onIn){
   }
   return {
     pub(topic, e){ e.id = rnd(); const s = JSON.stringify(e); for (const c of clients) if (c.connected) c.publish(topic, s, { qos:1 }); },
-    up(){ return clients.some(c => c.connected); },
+    up(){ return clients.some(c => c.connected && c.ready); },
     end(){ for (const c of clients) try { c.end(true); } catch {} }
   };
 }
@@ -130,21 +131,21 @@ function joinPeer(code, name){
   if (bus) bus.end();
   const base = TOPIC + code;
   const nm = () => name || (session && session.name) || '';
-  let joined = false;
   bus = makeBus([base + '/down/' + pid], (topic, e) => onMsg(e.m));
   tr = { send: m => bus && bus.pub(base + '/up', { pid, m }) };
-  const tryJoin = () => { if (bus && bus.up() && !joined){ joined = true; tr.send({ t:'join', pid, code, name:nm() }); } };
+  let lastJoin = 0;
+  // Beitreten so lange wiederholen, bis der Host geantwortet hat
+  const tryJoin = () => { if (bus && bus.up() && !gotState && Date.now() - lastJoin > 1500){ lastJoin = Date.now(); tr.send({ t:'join', pid, code, name:nm() }); } };
   clearInterval(pingT);
   lastFromHost = Date.now();
   pingT = setInterval(() => {
-    tryJoin();
-    if (bus && bus.up()) tr.send({ t:'ping', name:nm() });
+    if (bus && bus.up() && gotState) tr.send({ t:'ping', name:nm() });
     if (gotState && Date.now() - lastFromHost > 15000){
       $('#conn').textContent = 'Host antwortet nicht – ist die Seite beim Host noch offen?';
       $('#conn').classList.remove('hide');
     }
   }, 4000);
-  const first = setInterval(() => { if (!bus) return clearInterval(first); tryJoin(); if (joined) clearInterval(first); }, 250);
+  const first = setInterval(() => { if (!bus || gotState) return clearInterval(first); tryJoin(); }, 250);
   clearTimeout(joinT);
   joinT = setTimeout(() => {
     if (gotState || !session) return;
