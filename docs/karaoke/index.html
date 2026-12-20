@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke-Absage</title>
+<meta name="claude:search" content="Eine absichtlich übertrieben komplizierte, humorvolle Absage: jemand kommt nicht zum Karaoke, sondern geht ins Gym, und die Person, die die Seite bekommt, muss die Absage in fünf Schritten bearbeiten. Man prüft den Antrag, legt vergeblich Einspruch ein, übernimmt das Mikrofon, streicht Songs, feuert beim Stemmen an und bekommt einen gestempelten Bescheid. Knallgelbe Bühne-gegen-Kraftraum-Illustration mit einer Figur, die von links nach rechts wandert. Ähnlich einem Bürokratie-Parodie-Formular oder Klick-Spiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd400,#1c1a10);--ink:light-dark(#17130f,#fff3bf);--card:light-dark(#fffbe6,#2a2717);--pink:#ff3d7f;--teal:light-dark(#00857f,#35d1c8);--line:light-dark(#17130f,#fff3bf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px clamp(16px,3vw,32px) 48px}
+h1{font:clamp(32px,6vw,52px)/1.05 Bungee,Impact,sans-serif;margin:8px 0 6px}
+h2{font:clamp(22px,3.4vw,30px)/1.1 Bungee,Impact,sans-serif;margin:0 0 12px}
+.sub{margin:0 0 14px;max-width:62ch;font-weight:600}
+.scene{width:100%;height:auto;display:block;border:3px solid var(--line);border-radius:18px;background:var(--card);max-height:46vh}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;padding:0;list-style:none}
+.steps li{padding:6px 12px;border:2px solid var(--line);border-radius:99px;font-weight:800;font-size:14px;opacity:.45}
+.steps li.on{background:var(--ink);color:var(--bg);opacity:1}
+.steps li.ok{opacity:1;text-decoration:line-through}
+#panel{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:8px 8px 0 var(--pink)}
+label{display:block;font-weight:600}
+input[type=text]{font:16px Archivo,sans-serif;width:100%;max-width:420px;padding:12px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;margin-top:4px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--pink)}
+button{font:800 16px Archivo,sans-serif;min-height:44px;padding:10px 20px;border:3px solid var(--line);border-radius:12px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:4px 4px 0 var(--line)}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+#hold{touch-action:none;user-select:none;-webkit-user-select:none}
+button:disabled{background:transparent;color:inherit;opacity:.45;cursor:not-allowed}
+button.alt{background:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.note{font-size:14px;opacity:.8;margin:8px 0 0}
+.deny{color:var(--pink);font-weight:800;font-size:14px;margin:0 0 0 32px}
+.bar{height:22px;border:2px solid var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .15s}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.songs{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.songs button{width:100%;text-align:left;background:transparent;color:inherit;box-shadow:none;font-weight:600}
+.songs button.x{text-decoration:line-through;opacity:.5}
+input[type=range]{width:100%;max-width:520px;accent-color:var(--pink);height:44px}
+.big{font:clamp(28px,5vw,44px)/1 Bungee,Impact,sans-serif;color:var(--pink)}
+.cert{border:4px double var(--line);border-radius:12px;padding:clamp(16px,4vw,36px);position:relative;text-align:center}
+.cert p{max-width:60ch;margin:8px auto}
+.stamp{position:absolute;right:4%;bottom:10%;font:clamp(16px,3vw,24px) Bungee,sans-serif;color:var(--pink);border:4px solid var(--pink);padding:6px 12px;border-radius:8px;transform:rotate(-14deg);animation:stamp .5s ease-out both;background:var(--card)}
+@keyframes stamp{from{transform:rotate(-14deg) scale(3);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:1}}
+.msg{background:var(--bg);border:2px dashed var(--line);border-radius:10px;padding:12px;margin:12px 0;font-weight:600}
+#ball{transform-origin:200px 52px;animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#guy{transition:transform 1.2s cubic-bezier(.5,-0.3,.4,1.4)}
+#barbell{transition:transform .12s}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Ich komm nicht zum Karaoke.</h1>
+<p class="sub">Ich geh direkt ins Gym. Sorry. Damit meine Absage rechtssicher, emotional verarbeitet und muskulär begründet ist, musst du sie jetzt bitte im offiziellen Verfahren bearbeiten. Fünf Schritte, alle völlig notwendig.</p>
+
+<svg class="scene" viewBox="0 0 800 300" role="img" aria-label="Links eine Karaoke-Bühne mit Discokugel und Mikrofon, rechts ein Kraftraum mit Hantelbank. Eine Figur wandert Schritt für Schritt von der Bühne zum Gym.">
+  <rect x="0" y="0" width="390" height="300" fill="#2b1140"/>
+  <rect x="410" y="0" width="390" height="300" fill="#e9e4d4"/>
+  <rect x="390" y="0" width="20" height="300" fill="#17130f"/>
+  <rect x="0" y="250" width="390" height="50" fill="#ff3d7f"/>
+  <rect x="410" y="250" width="390" height="50" fill="#3b3a36"/>
+  <polygon points="200,60 90,250 310,250" fill="#ffd400" opacity=".18"/>
+  <line x1="200" y1="0" x2="200" y2="34" stroke="#ccc" stroke-width="2"/>
+  <g id="ball"><circle cx="200" cy="52" r="18" fill="#cfd3dc"/><path d="M182 52h36M200 34v36M186 40l28 24M214 40l-28 24" stroke="#8a90a0" stroke-width="2"/></g>
+  <text x="40" y="40" font-family="Bungee,Impact" font-size="26" fill="#ff3d7f">KARAOKE</text>
+  <rect x="30" y="170" width="44" height="80" rx="6" fill="#111"/><circle cx="52" cy="195" r="13" fill="#444"/><circle cx="52" cy="230" r="9" fill="#444"/>
+  <rect x="316" y="170" width="44" height="80" rx="6" fill="#111"/><circle cx="338" cy="195" r="13" fill="#444"/><circle cx="338" cy="230" r="9" fill="#444"/>
+  <g id="stand"><line x1="130" y1="250" x2="130" y2="172" stroke="#ddd" stroke-width="4"/><line x1="112" y1="250" x2="148" y2="250" stroke="#ddd" stroke-width="5"/></g>
+  <rect id="micOnStand" x="124" y="156" width="12" height="20" rx="5" fill="#ffd400" opacity="0"/>
+  <text x="590" y="40" font-family="Bungee,Impact" font-size="26" fill="#17130f">GYM</text>
+  <rect x="540" y="130" width="10" height="120" fill="#17130f"/><rect x="710" y="130" width="10" height="120" fill="#17130f"/>
+  <rect x="430" y="232" width="70" height="18" rx="4" fill="#17130f"/><circle cx="440" cy="228" r="10" fill="#00857f"/><circle cx="490" cy="228" r="10" fill="#00857f"/><rect x="440" y="225" width="50" height="6" fill="#555"/>
+  <g id="barbell"><rect x="500" y="146" width="260" height="8" rx="3" fill="#777"/><rect x="508" y="124" width="14" height="52" rx="3" fill="#ff3d7f"/><rect x="524" y="132" width="10" height="36" rx="3" fill="#17130f"/><rect x="738" y="124" width="14" height="52" rx="3" fill="#ff3d7f"/><rect x="726" y="132" width="10" height="36" rx="3" fill="#17130f"/></g>
+  <text id="bubble" x="0" y="0" font-family="Archivo" font-weight="800" font-size="15" text-anchor="middle"></text>
+  <g id="guy" transform="translate(150 0)">
+    <circle cx="0" cy="170" r="14" fill="#fff" stroke="#17130f" stroke-width="3"/>
+    <line x1="0" y1="184" x2="0" y2="222" stroke="#17130f" stroke-width="5"/>
+    <line x1="0" y1="222" x2="-14" y2="250" stroke="#17130f" stroke-width="5"/>
+    <line x1="0" y1="222" x2="14" y2="250" stroke="#17130f" stroke-width="5"/>
+    <line id="armL" x1="0" y1="194" x2="-20" y2="214" stroke="#17130f" stroke-width="5"/>
+    <line id="armR" x1="0" y1="194" x2="22" y2="176" stroke="#17130f" stroke-width="5"/>
+    <rect id="micHand" x="18" y="160" width="10" height="18" rx="4" fill="#ffd400" stroke="#17130f" stroke-width="2"/>
+    <rect id="bag" x="-30" y="208" width="22" height="16" rx="3" fill="#00857f" opacity="0"/>
+  </g>
+</svg>
+
+<ol class="steps" id="steps"></ol>
+<section id="panel" aria-live="polite"></section>
+<p class="note">Alle Abläufe sind frei erfunden und rechtlich exakt so bindend, wie sie klingen.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NAMES = ['Antrag prüfen','Mikrofon','Schadensbericht','Anfeuern','Bescheid'];
+const REASONS = ['Die Gains warten nicht','Meine Stimmbänder haben Ruhetag, meine Beine nicht','Ich hab Leg Day schon zweimal geschwänzt','Der Proteinshake ist bereits angerührt'];
+const SONGS = ['Bohemian Rhapsody (alle 6 Minuten)','Atemlos durch die Nacht','I Will Survive','Mr. Brightside','Total Eclipse of the Heart','Ein Stern (der deinen Namen trägt)'];
+const PROC = ['Faxgerät wird vorgeheizt …','Konsultiere Karaoke-Ethikrat …','Prüfe Muskelstatus des Antragstellers …','Hole Unterschrift vom DJ ein …','Stempel wird angefeuchtet …','Antrag vorläufig genehmigt.'];
+const HOLD = ['Mikrofon übernehmen …','Es ist noch warm …','Eine Träne fällt auf die Bühne …','Fast … gleich gehört es dir …','Es ist deins!'];
+const NOPE = ['Einspruch abgelehnt. Die Gains sind nicht verhandelbar.','Wieder abgelehnt. Der Shake wird sonst warm.','Der Ethikrat hat dein Veto zur Kenntnis genommen und ignoriert.','Netter Versuch. Ich bin schon in Sportklamotten.','Okay, jetzt wird’s peinlich für uns beide.'];
+const REP = ['Ich spür nix. Mehr!','Ah, da kommt was.','Dein Jubel trägt mich.','Das ist der Karaoke-Verzicht, der da brennt.','Halbzeit. Sing für mich Atemlos.','Pump!','Das hier ist mein Solo.','Die Hantel singt nicht, aber sie hört dir zu.','Schweiß ist nur Applaus von innen.','Fast!','Nur noch ein paar!','Ich hör dich bis ins Gym!','Letzte drei!','Vorletzte!','GESCHAFFT. Danke, Coach.'];
+const MISS = [[0,'Wer war das nochmal?'],[20,'Leicht bemerkbare Lücke'],[45,'Spürbarer Stimmungsabfall'],[70,'Ich sing deine Parts unter Tränen'],[90,'Karaoke-Bar muss früher schließen'],[100,'Nationale Trauer']];
+const GOAL = 15;
+
+let S = {step:0,name:'',ok:[],struck:[],miss:50,reps:0,nope:0};
+let busy = false, holdT = null, hold = 0;
+const save = () => window.claude?.hot?.snapshot?.(() => S);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const missLabel = v => MISS.filter(m => v >= m[0]).pop()[1];
+const who = () => S.name.trim() || 'Liebe Karaoke-Begleitung';
+
+function scene(){
+  const xs = [150,150,290,470,630];
+  $('guy').setAttribute('transform', `translate(${xs[S.step]} 0)`);
+  const hasMic = S.step === 0;
+  $('micHand').style.opacity = hasMic ? 1 : 0;
+  $('micOnStand').style.opacity = hasMic ? 0 : 1;
+  $('bag').style.opacity = S.step >= 2 ? 1 : 0;
+  const up = S.step === 4 || (S.step === 3 && S.reps % 2 === 1);
+  $('barbell').setAttribute('transform', S.step >= 3 ? `translate(0 ${up ? -26 : -2})` : '');
+  $('armL').setAttribute('x2', S.step >= 3 ? (up ? -18 : -24) : -20);
+  $('armL').setAttribute('y2', S.step >= 3 ? (up ? 122 : 146) : 214);
+  $('armR').setAttribute('x2', S.step >= 3 ? (up ? 18 : 24) : 22);
+  $('armR').setAttribute('y2', S.step >= 3 ? (up ? 122 : 146) : 176);
+  const lines = ['Sorry …','Pass gut drauf auf.','Ich geh dann mal.', S.reps >= GOAL ? 'Danke!' : 'Feuer mich an!','Bin im Gym.'];
+  const b = $('bubble'); b.textContent = lines[S.step];
+  b.setAttribute('x', xs[S.step]); b.setAttribute('y', 132);
+  b.setAttribute('fill', S.step < 2 ? '#ffd400' : '#17130f');
+}
+
+function steps(){
+  $('steps').innerHTML = NAMES.map((n,i) => `<li class="${i===S.step?'on':i<S.step?'ok':''}">${i+1}. ${n}</li>`).join('');
+}
+
+const views = [
+() => `<h2>Eingang: Antrag auf Fernbleiben (Formular K-0815)</h2>
+  <p>Ich habe beantragt, heute nicht zum Karaoke zu kommen und stattdessen direkt ins Gym zu gehen. Du bist die zuständige Sachbearbeitung. Bitte prüfe jede Begründung einzeln.</p>
+  <label for="nm">Dein Name (Sachbearbeitung)</label>
+  <input type="text" id="nm" value="${esc(S.name)}" placeholder="z. B. Karaoke-Queen" autocomplete="off">
+  <p style="font-weight:800;margin:18px 0 4px">Meine Begründungen</p>
+  ${REASONS.map((r,i) => `<label class="chk"><input type="checkbox" id="r${i}" ${S.ok.includes(i)?'checked':''}> Anerkannt: ${r}</label>`).join('')}
+  <p class="deny" id="deny" style="margin:8px 0 0"></p>
+  <div class="bar" id="pbar" hidden><i id="pfill"></i></div>
+  <p class="note" id="pmsg"></p>
+  <div class="row"><button id="go" ${S.ok.length===REASONS.length?'':'disabled'}>Antrag genehmigen</button><button id="veto" class="alt">Einspruch einlegen</button></div>`,
+() => `<h2>Feierliche Mikrofon-Übergabe</h2>
+  <p>Mein Mikrofon geht heute Abend an dich. Halte den Knopf gedrückt, bis die Übergabe vollzogen ist. Zu frühes Loslassen gilt als Ablehnung der Verantwortung.</p>
+  <div class="bar"><i id="hfill"></i></div>
+  <p class="big" id="htxt" style="min-height:2.2em">${HOLD[0]}</p>
+  <div class="row"><button id="hold">Gedrückt halten zum Übernehmen</button></div>`,
+() => `<h2>Schadensbericht</h2>
+  <p>Diese Darbietungen hätte ich heute gebracht. Sie entfallen. Streich sie bitte einzeln und mit Gefühl, oder sing sie stellvertretend.</p>
+  <ul class="songs">${SONGS.map((s,i) => `<li><button id="s${i}" class="${S.struck.includes(i)?'x':''}">${s}</button></li>`).join('')}</ul>
+  <label for="miss" style="margin-top:20px">Wie sehr wirst du mich heute vermissen?</label>
+  <input type="range" id="miss" min="0" max="100" value="${S.miss}">
+  <p class="big" id="mlab" style="font-size:clamp(20px,3.4vw,28px)">${missLabel(S.miss)}</p>
+  <div class="row"><button id="next" ${S.struck.length===SONGS.length?'':'disabled'}>Schaden akzeptieren</button><span class="note" id="grief">${S.struck.length} von ${SONGS.length} Songs gestrichen</span></div>`,
+() => `<h2>Pflicht-Anfeuern</h2>
+  <p>Ich stemme jetzt ${GOAL} Wiederholungen, aber nur, wenn du mich anfeuerst. Jeder Klick ist ein Jubelschrei aus der Karaoke-Bar.</p>
+  <div class="bar"><i id="rfill" style="width:${S.reps/GOAL*100}%"></i></div>
+  <p class="big" id="rcount">${S.reps} / ${GOAL}</p>
+  <p id="rtxt" style="font-weight:800;min-height:1.6em">${S.reps ? REP[S.reps-1] : 'Ich warte auf deinen Jubel.'}</p>
+  <div class="row"><button id="pump" class="alt">Anfeuern</button><button id="next" ${S.reps>=GOAL?'':'disabled'}>Zum Bescheid</button></div>`,
+() => {
+  const n = esc(who());
+  const d = new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return `<div class="cert">
+  <h2>Amtlicher Bescheid</h2>
+  <p>Hiermit bestätigt <strong>${n}</strong>, dass ich am ${d} <strong>nicht zum Karaoke komme</strong> und stattdessen unverzüglich das Gym aufsuche.</p>
+  <p>Anerkannte Begründungen: ${REASONS.length}. Abgelehnte Einsprüche: ${S.nope}. Gestrichene Songs: ${SONGS.length}. Vermissungsfaktor: ${S.miss} % (${missLabel(S.miss)}). Angefeuerte Wiederholungen: ${S.reps}.</p>
+  <p>Das Mikrofon befindet sich ab sofort in der Obhut von ${n}.</p>
+  <p class="note">Gezeichnet: Der Karaoke-Ethikrat, i. A. der DJ</p>
+  <span class="stamp">GENEHMIGT</span>
+  </div>
+  <p style="font-weight:800;margin-top:20px">Deine Antwort an mich:</p>
+  <p class="msg" id="msg">Absage genehmigt (Formular K-0815, gestempelt, ${S.nope} Einsprüche abgelehnt). Vermissungsfaktor ${S.miss} %. Ich sing deine Songs mit, du hebst was Schweres für uns 🎤💪</p>
+  <div class="row"><button id="copy">Antwort kopieren</button><button id="again" class="alt">Nochmal bearbeiten</button><span class="note" id="cmsg"></span></div>`;
+}];
+
+function render(){
+  steps(); scene();
+  $('panel').innerHTML = views[S.step]();
+  bind[S.step]?.();
+  save();
+}
+const go = n => { S.step = n; render(); $('panel').scrollIntoView({behavior:'smooth',block:'nearest'}); };
+
+const bind = [
+() => {
+  $('nm').addEventListener('input', e => { S.name = e.target.value; save(); });
+  REASONS.forEach((r,i) => $('r'+i).addEventListener('change', e => {
+    S.ok = e.target.checked ? [...S.ok, i] : S.ok.filter(x => x !== i);
+    $('go').disabled = S.ok.length !== REASONS.length || busy; save();
+  }));
+  $('veto').addEventListener('click', e => {
+    S.nope++;
+    $('deny').textContent = NOPE[Math.min(S.nope-1, NOPE.length-1)];
+    const b = e.currentTarget; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    if (S.nope >= NOPE.length) { b.disabled = true; b.textContent = 'Einspruchsrecht verwirkt'; }
+    save();
+  });
+  if (S.nope >= NOPE.length) { $('veto').disabled = true; $('veto').textContent = 'Einspruchsrecht verwirkt'; }
+  $('go').addEventListener('click', () => {
+    if (busy) return; busy = true; $('go').disabled = true; $('veto').disabled = true;
+    $('pbar').hidden = false; let k = 0;
+    const tick = () => {
+      $('pfill').style.width = ((k+1)/PROC.length*100) + '%';
+      $('pmsg').textContent = PROC[k];
+      if (++k < PROC.length) setTimeout(tick, 650); else setTimeout(() => { busy = false; go(1); }, 700);
+    };
+    tick();
+  });
+},
+() => {
+  const b = $('hold');
+  const upd = () => { $('hfill').style.width = hold + '%'; $('htxt').textContent = HOLD[Math.min(HOLD.length-1, Math.floor(hold/25))]; };
+  const stop = () => { clearInterval(holdT); holdT = null; if (hold < 100) { hold = 0; upd(); $('htxt').textContent = 'Zu früh losgelassen! Nochmal.'; } };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { e.pointerId && b.setPointerCapture(e.pointerId); } catch {} if (holdT) return; hold = 0; const t0 = Date.now();
+    holdT = setInterval(() => { hold = Math.min(100, (Date.now()-t0)/30); upd(); if (hold >= 100) { clearInterval(holdT); holdT = null; setTimeout(() => go(2), 600); } }, 100);
+  });
+  ['pointerup','pointercancel'].forEach(x => b.addEventListener(x, stop));
+  b.addEventListener('keydown', e => { if ((e.key===' '||e.key==='Enter') && !holdT && !e.repeat) { e.preventDefault(); b.dispatchEvent(new PointerEvent('pointerdown')); } });
+  b.addEventListener('keyup', e => { if (e.key===' '||e.key==='Enter') stop(); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+},
+() => {
+  SONGS.forEach((s,i) => $('s'+i).addEventListener('click', e => {
+    if (S.struck.includes(i)) return;
+    S.struck.push(i); e.currentTarget.classList.add('x');
+    $('grief').textContent = `${S.struck.length} von ${SONGS.length} Songs gestrichen. Irgendwo weint ein DJ.`;
+    $('next').disabled = S.struck.length !== SONGS.length; save();
+  }));
+  $('miss').addEventListener('input', e => { S.miss = +e.target.value; $('mlab').textContent = missLabel(S.miss); save(); });
+  $('next').addEventListener('click', () => go(3));
+},
+() => {
+  $('pump').addEventListener('click', () => {
+    if (S.reps >= GOAL) { $('rtxt').textContent = 'Reicht! Übertraining ist auch keine Lösung.'; return; }
+    S.reps++;
+    $('rfill').style.width = (S.reps/GOAL*100) + '%';
+    $('rcount').textContent = `${S.reps} / ${GOAL}`;
+    $('rtxt').textContent = REP[S.reps-1];
+    $('next').disabled = S.reps < GOAL;
+    scene(); save();
+  });
+  $('next').addEventListener('click', () => go(4));
+},
+() => {
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('msg').textContent); $('cmsg').textContent = 'Kopiert. Jetzt ab zum Karaoke.'; }
+    catch { $('cmsg').textContent = 'Kopieren ging nicht, bitte Text oben markieren.'; }
+  });
+  $('again').addEventListener('click', () => { S = {step:0,name:S.name,ok:[],struck:[],miss:50,reps:0,nope:0}; render(); });
+}];
+
+const start = d => { if (d && typeof d.step === 'number') S = {...S, ...d}; render(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
