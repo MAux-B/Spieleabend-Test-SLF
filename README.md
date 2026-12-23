@@ -56,3 +56,8 @@ Optional: Mit der Umgebungsvariable `PUBLIC_URL` legst du fest, welche Adresse i
 - `public/index.html`, `public/app.js` – die Spielseite
 - `public/qrcode.js` – QR-Code-Generator (MIT-Lizenz, Kazuhiko Arase)
 - `docs/` – Version ohne Server (Spiellogik in `engine.js`, Verbindung über `peerjs.min.js`, MIT-Lizenz)
+
+## Oman Reiseplaner
+
+Eigenständige Seite unter `docs/oman/index.html`, unabhängig vom Spiel. Einfach im Browser öffnen
+oder über GitHub Pages unter `https://<benutzername>.github.io/<repo>/oman/` aufrufen.
