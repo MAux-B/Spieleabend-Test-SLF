@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Oman Unterwegs-Karte</title>
+<meta name="claude:search" content="Interaktive Karte des Oman auf Deutsch mit Tankstellen, Supermärkten und McDonald's. Man blendet Kategorien ein und aus, sucht einen Ort oder tippt auf die Karte und sieht die nächsten Treffer mit Entfernung und Link zur Navigation. Eigene Reiseorte lassen sich merken. Roadtrip-Karte, Tankstellenfinder, POI-Karte.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&family=Reem+Kufi:wght@600&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a2f35);--ink:light-dark(#08343a,#e6f4f2);--soft:light-dark(#44666a,#a3c3c4);--line:light-dark(#c9dbdb,#24525a);--sea:light-dark(#9fdcd8,#0b454e);--land:light-dark(#fdf1e0,#173236);--nb:light-dark(#e6cfb4,#0f2528);--a:light-dark(#c98a5c,#c99a74);--b:light-dark(#d9b18c,#7d7263);--t:light-dark(#0a5f8a,#3f9fd0);--s:light-dark(#1f7a3d,#3fa863);--m:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.5 "Readex Pro",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}
+header{grid-column:1/-1;background:#0a4f57;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1,h2{font:600 25px/1.1 "Reem Kufi","Readex Pro",sans-serif;margin:0;word-spacing:.1em}h2{font-size:24px;overflow-wrap:anywhere}
+h3{font-size:16px;font-weight:600;margin:20px 0 2px;display:flex;align-items:center;gap:9px}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:6px 14px;cursor:pointer}
+:focus-visible{outline:3px solid #ff7d9f;outline-offset:2px}
+form{flex:1 1 200px;max-width:380px;display:flex}
+input{width:100%;min-height:44px;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#08343a}
+#cats{display:flex;flex-wrap:wrap;gap:8px}
+#cats button{display:flex;align-items:center;gap:8px;background:#fff;color:#08343a;border:0;padding:6px 12px}
+#cats button[aria-pressed=false]{background:#ffffff26;color:#fff}#cats [aria-pressed=false] .g{opacity:.45}
+#map{background:var(--sea);min-height:0;z-index:0;font:inherit}
+aside{overflow-y:auto;padding:18px 18px 28px}
+.g{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;border:2px solid #fff;color:#fff}.g svg{width:15px;height:15px;display:block}
+.t{background:var(--t)}.s{background:var(--s)}.m{background:var(--m);color:#ffc72c}
+.leaflet-marker-icon .g{width:30px;height:30px;box-shadow:0 1px 4px #0006}.leaflet-marker-icon .g svg{width:17px;height:17px}
+.star{width:30px;height:30px;border-radius:50%;background:#08343a;color:#fff;border:2px solid #fff;display:grid;place-items:center}
+.star svg{width:16px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line)}
+li button{all:unset;cursor:pointer;padding:8px 0;min-height:44px;box-sizing:border-box;overflow-wrap:anywhere}li button:focus-visible{outline:3px solid #ff7d9f}
+li small,.sub{color:var(--soft);font-size:14px;display:block}
+a.r{color:inherit;font-weight:600;display:flex;align-items:center;min-height:44px;padding:0 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.row a{min-height:44px;display:flex;align-items:center;background:#0a4f57;color:#fff;border-radius:8px;padding:6px 14px;text-decoration:none;font-weight:600}
+#mine .chip{display:flex}#mine .chip button:first-child{border-radius:8px 0 0 8px}#mine .chip button+button{border-radius:0 8px 8px 0;border-left:0;padding:6px 13px}
+.note{font-size:14px;color:var(--soft);border-top:1px solid var(--line);margin-top:22px;padding-top:14px}.note p{margin:0 0 8px}
+.lbl{white-space:nowrap;font-size:13px;color:var(--ink);text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 3px var(--land),0 0 2px var(--land);pointer-events:none!important}
+.lbl span{position:absolute;transform:translate(-50%,-50%)}.lbl.big{font-weight:600;font-size:15px}
+.leaflet-container .leaflet-control-zoom a{width:44px;height:44px;line-height:42px;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.leaflet-container .leaflet-control-attribution{background:var(--bg);color:var(--soft);font-size:13px}.leaflet-control-attribution a{color:inherit}
+.leaflet-tooltip{font:400 14px "Readex Pro",sans-serif;background:var(--bg);color:var(--ink);border-color:var(--line)}
+@media(max-width:800px){html,body{height:auto}body{display:block}#map{height:56vh;height:56svh;min-height:320px}aside{overflow:visible}header{padding:10px 12px;gap:8px}h1{width:100%;font-size:22px}form{max-width:none;flex-basis:100%}h1{width:auto;flex:1}#loc{order:1;font-size:14px;padding:6px 10px}form{order:2}#cats{order:3;width:100%;display:grid;grid-template-columns:repeat(3,auto);gap:6px}#cats button{padding:6px;font-size:13px;gap:5px;justify-content:center}#cats .g{width:22px;height:22px}#cats .n{display:none}}
+</style></head><body>
+<header><h1>Unterwegs im Oman</h1>
+<form id="f" role="search"><input id="q" list="orte" placeholder="Ort suchen, z. B. Nizwa" aria-label="Ort suchen" autocomplete="off"><datalist id="orte"></datalist></form>
+<div id="cats"></div></header>
+<div id="map" aria-label="Karte"></div>
+<aside><div id="near" aria-live="polite"></div>
+<h3>Unsere Orte</h3><div id="mine" class="row" style="margin-top:6px"></div>
+<div class="note"><p><b>Vor Wüste, Bergen und der Strecke nach Salalah volltanken.</b> Abseits der Hauptstraßen liegen Tankstellen weit auseinander.</p><p>Die Karte ist nicht vollständig. Vor allem Tankstellen von Al Maha und kleine Dorfläden fehlen oft. Prüfe wichtige Stopps kurz in Google Maps, auch die Öffnungszeiten.</p><p>Entfernungen sind Luftlinie, die Fahrt ist länger. Stand der Daten: Dezember 2026.</p></div></aside>
+<script src="leaflet.js"></script>
+<script src="daten.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const C={t:['Tankstellen',sv('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2 21h14M7 7h4v4H7zM14 12h2a2 2 0 0 1 2 2v3a1.8 1.8 0 0 0 3.6 0V9l-3.4-3.4"/>')],s:['Supermärkte',sv('<path d="M2 3h3l3 12h11l2.5-9H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>')],m:["McDonald's",sv('<path d="M4 10a8 6.500 0 0 1 16 0zM3 14h18M4 18h16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/>')]};
+const STAR='<div class="star">'+sv('<path fill="currentColor" d="m12 3 2.800 5.800 6.200.9-4.500 4.400 1 6.200L12 17.300 6.500 20.300l1-6.200L3 9.700l6.200-.9z"/>')+'</div>';
+const KEY='oman-karte',home={n:'Maskat',y:23.6,x:58.41};
+let S={on:{t:1,s:1,m:1},mine:[],ref:home,view:null};
+const okP=p=>p&&isFinite(p.y)&&isFinite(p.x)&&typeof p.n=='string';
+const take=o=>{if(!o||typeof o!='object')return;S={on:{t:1,s:1,m:1,...o.on},mine:(Array.isArray(o.mine)?o.mine:[]).filter(okP),ref:okP(o.ref)?o.ref:home,view:Array.isArray(o.view)&&o.view.length==3&&o.view.every(isFinite)?o.view:null}};
+try{take(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dec=a=>{const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2)o.push([(y+=a[i+1])/1e4,(x+=a[i])/1e4]);return o};
+const km=(a,y,x)=>Math.hypot((a.x-x)*Math.cos((a.y+y)*Math.PI/360),a.y-y)*111.2;
+const fk=k=>k<10?k.toLocaleString('de-DE',{maximumFractionDigits:1,minimumFractionDigits:1}):Math.round(k).toLocaleString('de-DE');
+const gm=(y,x)=>`https://www.google.com/maps/dir/?api=1&destination=${y},${x}`;
+const town=(y,x)=>{let b=1e9,n='';for(const t of DATEN.o){if(t[3]==.5)continue;const d=km({y,x},t[1],t[2]);if(d<b){b=d;n=t[0]}}return[n,b]};
+// Ortsnamen je Treffer einmal vorab bestimmen
+for(const k in DATEN.p)for(const p of DATEN.p[k])p[3]=town(p[0],p[1])[0];
+
+const BB=[[16.4,51.6],[26.6,60.2]];
+const map=L.map('map',{preferCanvas:true,minZoom:5,maxZoom:15,maxBounds:[[12,46],[30,66]],zoomSnap:.5});
+map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>');
+map.createPane('poi').style.zIndex=450;
+const poiR=L.canvas({pane:'poi',padding:.3}),base=L.layerGroup().addTo(map),pois=L.layerGroup().addTo(map),names=L.layerGroup().addTo(map),mine=L.layerGroup().addTo(map),ring=L.layerGroup().addTo(map);
+const geo={om:DATEN.g.om.map(dec),nb:DATEN.g.nb.map(dec),a:DATEN.r.a.map(dec),b:DATEN.r.b.map(dec),c:DATEN.r.c.map(dec)};
+const col=v=>{const e=document.createElement('i');e.style.color=`var(--${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+let CC={};const lines={};
+const drawBase=()=>{for(const k of['land','nb','a','b','t','s','m','ink'])CC[k]=col(k);base.clearLayers();
+ const o={interactive:false,smoothFactor:1.2};
+ L.polygon(geo.nb.map(r=>[r]),{...o,stroke:false,fillColor:CC.nb,fillOpacity:1}).addTo(base);
+ L.polygon(geo.om.map(r=>[r]),{...o,color:CC.a,weight:1,fillColor:CC.land,fillOpacity:1}).addTo(base);
+ lines.c=L.polyline(geo.c,{...o,color:CC.b,weight:1.2});lines.b=L.polyline(geo.b,{...o,color:CC.b,weight:1.8}).addTo(base);lines.a=L.polyline(geo.a,{...o,color:CC.a,weight:2.5}).addTo(base)};
+const sel=(r,fly)=>{S.ref=r;if(fly)map.flyTo([r.y,r.x],fly===true?Math.max(map.getZoom(),11):fly,{duration:1.2,animate:!matchMedia('(prefers-reduced-motion:reduce)').matches});near();save()};
+const icon=(h,s=30)=>L.divIcon({html:h,className:'',iconSize:[s,s]});
+function draw(){
+ const z=map.getZoom(),bb=map.getBounds().pad(.15),big=z>=11;
+ lines.a.setStyle({weight:z<8?1.8:z<11?3:5});lines.b.setStyle({weight:z<8?1:z<11?2:3.5});
+ if(z>=8){if(!base.hasLayer(lines.c)){lines.c.addTo(base);lines.c.bringToBack();base.eachLayer(l=>l instanceof L.Polygon&&l.bringToBack());base.getLayers()[0].bringToBack()}lines.c.setStyle({weight:z<11?1.2:2.5})}else base.removeLayer(lines.c);
+ pois.clearLayers();
+ for(const k of['t','s','m']){if(!S.on[k])continue;for(const p of DATEN.p[k]){if(!bb.contains([p[0],p[1]]))continue;
+  const l=big?L.marker([p[0],p[1]],{icon:icon(`<div class="g ${k}">${C[k][1]}</div>`),title:p[2],alt:p[2],keyboard:false,zIndexOffset:k=='m'?500:0}):L.circleMarker([p[0],p[1]],{renderer:poiR,radius:(z<7?3:z<9?4.5:6)+(k=='m'?1.5:0),color:'#fff',weight:z<7?.8:1.5,fillColor:CC[k],fillOpacity:1});
+  l.on('click',e=>{L.DomEvent.stopPropagation(e);sel({n:p[2],y:p[0],x:p[1],o:p[3]})}).bindTooltip(esc(p[2]),{direction:'top',offset:[0,big?-14:-6]}).addTo(pois)}}
+ names.clearLayers();const box=[];
+ for(const t of DATEN.o){if(t[3]==1&&z<9||t[3]==2&&z<11.5||t[3]==.5&&z<8||!bb.contains([t[1],t[2]]))continue;
+  const q=map.latLngToContainerPoint([t[1],t[2]]),b=t[3]<1,w=t[0].length*(b?4.6:3.9)+4,B=[q.x-w,q.y-24,q.x+w,q.y-4];
+  if(box.some(o=>B[0]<o[2]&&B[2]>o[0]&&B[1]<o[3]&&B[3]>o[1]))continue;box.push(B);
+  L.marker([t[1],t[2]],{interactive:false,keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'lbl'+(b?' big':''),html:`<span>${esc(t[0])}</span>`,iconSize:[0,0],iconAnchor:[0,big?26:14]})}).addTo(names)}}
+const near=()=>{const r=S.ref,at=S.mine.some(m=>m.y==r.y&&m.x==r.x);
+ $('near').innerHTML=`<h2>${esc(r.n)}</h2>${r.o?`<span class="sub">bei ${esc(r.o)}</span>`:''}<div class="row"><a href="${gm(r.y,r.x)}" target="_blank" rel="noopener">Hinfahren</a><button id="keep">${at?'Gemerkt':'Ort merken'}</button></div>`+Object.keys(C).map(k=>{
+  const l=DATEN.p[k].map((p,i)=>[km(r,p[0],p[1]),p,i]).filter(x=>x[0]>.02).sort((a,b)=>a[0]-b[0]).slice(0,3);
+  return`<h3><span class="g ${k}">${C[k][1]}</span>${C[k][0]} in der Nähe</h3><ul>${l.map(([d,p,i])=>`<li><button data-k="${k}" data-i="${i}">${esc(p[2])}<small>${fk(d)} km, bei ${esc(p[3])}</small></button><a class="r" href="${gm(p[0],p[1])}" target="_blank" rel="noopener" aria-label="Route zu ${esc(p[2])}">Route</a></li>`).join('')}</ul>`}).join('');
+ $('keep').disabled=at;$('keep').onclick=()=>{S.mine.push({n:r.n,y:r.y,x:r.x,o:r.o});own();near();save()};
+ ring.clearLayers();L.circleMarker([r.y,r.x],{renderer:poiR,radius:19,color:CC.ink,weight:3,fill:false,interactive:false}).addTo(ring)};
+const own=()=>{mine.clearLayers();S.mine.forEach(m=>L.marker([m.y,m.x],{icon:icon(STAR),title:m.n,alt:m.n,zIndexOffset:800}).on('click',()=>sel(m)).addTo(mine));
+ $('mine').innerHTML=S.mine.map((m,i)=>`<span class="chip"><button data-i="${i}">${esc(m.n)}</button><button data-x="${i}" aria-label="${esc(m.n)} entfernen">×</button></span>`).join('')||'<span class="sub">Suche eure Hotels oder Etappenorte und tippe auf „Ort merken“. Sie bleiben in diesem Browser gespeichert.</span>'};
+const cats=()=>$('cats').innerHTML=Object.keys(C).map(k=>`<button data-k="${k}" aria-pressed="${!!S.on[k]}"><span class="g ${k}">${C[k][1]}</span>${C[k][0]} <span class="n">${DATEN.p[k].length}</span></button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;S.on[k]=S.on[k]?0:1;cats();$('cats').querySelector(`[data-k=${k}]`).focus();draw();save()};
+$('near').addEventListener('click',e=>{const b=e.target.closest('li button');if(!b)return;const p=DATEN.p[b.dataset.k][b.dataset.i];if(!S.on[b.dataset.k]){S.on[b.dataset.k]=1;cats()}sel({n:p[2],y:p[0],x:p[1],o:p[3]},13)});
+$('mine').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!=null){S.mine.splice(b.dataset.x,1);own();near();save()}else sel(S.mine[b.dataset.i],true)};
+$('orte').innerHTML=[...new Set(DATEN.o.map(t=>t[0]))].map(n=>`<option value="${esc(n)}">`).join('');
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/muscat/,'maskat').replace(/\b(al|as|ash|ad|ar|an)\b/g,'').replace(/[^a-z]/g,'');
+const find=x=>{const q=norm(x);if(q.length<2)return;return DATEN.o.find(t=>norm(t[0])==q)||DATEN.o.find(t=>norm(t[0]).startsWith(q))||DATEN.o.find(t=>norm(t[0]).includes(q))};
+const go=()=>{const t=find($('q').value);$('q').setCustomValidity(t?'':'Diesen Ort kenne ich nicht. Tippe direkt auf die Karte.');if(!t)return $('q').reportValidity();sel({n:t[0],y:t[1],x:t[2]},12);$('q').value='';$('q').blur()};
+$('f').onsubmit=e=>{e.preventDefault();go()};
+$('q').oninput=e=>{$('q').setCustomValidity('');if(e.inputType=='insertReplacementText'||!e.inputType)go()};
+$('q').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();go()}});
+map.on('click',e=>{const y=+e.latlng.lat.toFixed(5),x=+e.latlng.lng.toFixed(5),[n]=town(y,x);sel({n:'Punkt bei '+n,y,x})});
+map.on('moveend',()=>{draw();const c=map.getCenter();S.view=[c.lat,c.lng,map.getZoom()];save()});
+// Standort geht nur, wenn die Seite direkt geöffnet ist (nicht eingebettet)
+if(self===top&&navigator.geolocation&&isSecureContext){const b=document.createElement('button');b.id='loc';b.textContent='Mein Standort';b.style.color='#08343a';b.style.background='#fff';$('cats').after(b);b.onclick=()=>{b.textContent='Suche …';navigator.geolocation.getCurrentPosition(p=>{b.textContent='Mein Standort';sel({n:'Mein Standort',y:p.coords.latitude,x:p.coords.longitude},12)},()=>b.textContent='Standort nicht verfügbar',{timeout:15000})}}
+const boot=()=>{drawBase();S.view?map.setView([S.view[0],S.view[1]],S.view[2]):map.fitBounds(innerWidth<800?[[21.9,56.6],[24.3,59.9]]:[[20.6,55.5],[24.8,60]]);draw();cats();own();near()};
+boot();
+const re=()=>{drawBase();draw();near()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re);const mo=new MutationObserver(re);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const ro=new ResizeObserver(()=>map.invalidateSize());ro.observe($('map'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?.(d=>{if(d&&d.on){take(d);boot()}});
+}
+</script></body></html>

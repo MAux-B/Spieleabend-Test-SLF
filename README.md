@@ -61,3 +61,6 @@ Optional: Mit der Umgebungsvariable `PUBLIC_URL` legst du fest, welche Adresse i
 
 Eigenständige Seite unter `docs/oman/index.html`, unabhängig vom Spiel. Einfach im Browser öffnen
 oder über GitHub Pages unter `https://<benutzername>.github.io/<repo>/oman/` aufrufen.
+
+Unter `docs/oman/karte/` (aufrufbar unter `/oman/karte/`) liegt eine Karte mit Tankstellen, Supermärkten
+und McDonald's. `daten.js` enthält einen Auszug aus Overture Maps (u. a. OpenStreetMap), Stand 16.12.2026.
